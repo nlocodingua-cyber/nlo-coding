@@ -37,8 +37,14 @@ export async function GET(
   const { locale } = await params;
   const supabase = await createClient();
 
-  const { data } = supabase
-    ? await supabase
+  // Таймаут власний: без нього збій Supabase не кидає помилку, а просто
+  // висить — build-воркер Next чекає 60 с × 3 спроби і валить весь білд.
+  let data: unknown[] | null = [];
+  if (supabase) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      const res = await supabase
         .schema("gc")
         .from("website_articles")
         .select(
@@ -50,7 +56,13 @@ export async function GET(
         .eq("status", "published")
         .order("published_at", { ascending: false })
         .limit(LIMIT)
-    : { data: [] };
+        .abortSignal(controller.signal);
+      clearTimeout(timeout);
+      data = res.data;
+    } catch {
+      data = [];
+    }
+  }
 
   const rows = (data ?? []) as unknown as Row[];
   // Іншими мовами віддаємо лише те, що справді перекладено: англійський текст

@@ -61,21 +61,36 @@ const listColumns = (locale: string) =>
   `tr_desc:translations->${locale}->>meta_description, ` +
   "uk_title:translations->uk->>title";
 
-export default async function BlogPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+/** Таймаут власний: без нього збій Supabase не кидає помилку, а просто
+ *  висить — build-воркер Next чекає 60 с × 3 спроби і валить весь білд. */
+async function fetchArticles(locale: string): Promise<Raw[]> {
   const supabase = await createClient();
   const websiteId = process.env.NEXT_PUBLIC_BLOG_WEBSITE_ID;
+  if (!supabase || !websiteId) return [];
 
-  const raw = supabase && websiteId
-    ? (await supabase
-        .schema("gc")
-        .from("website_articles")
-        .select(listColumns(locale))
-        .eq("website_id", websiteId)
-        .eq("status", "published")
-        .order("published_at", { ascending: false })
-      ).data as unknown as Raw[] | null
-    : null;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
+    const { data } = await supabase
+      .schema("gc")
+      .from("website_articles")
+      .select(listColumns(locale))
+      .eq("website_id", websiteId)
+      .eq("status", "published")
+      .order("published_at", { ascending: false })
+      .abortSignal(controller.signal);
+
+    clearTimeout(timeout);
+    return (data ?? []) as unknown as Raw[];
+  } catch {
+    return [];
+  }
+}
+
+export default async function BlogPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const raw = await fetchArticles(locale);
 
   // Повертаємо формі translations вигляд, якого чекає список: спершу ознака
   // українського перекладу, потім поточна мова — щоб на /uk другий не затер опис.
