@@ -39,6 +39,12 @@ async function fetchArticles(): Promise<Row[]> {
   if (!url || !key) return [];
 
   try {
+    // Таймаут власний: без нього збій Supabase не кидає помилку, а просто
+    // висить — build-воркер Next чекає 60 с × 3 спроби і валить весь білд,
+    // а не тільки цю сторінку.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+
     const { data } = await createClient(url, key, {
       db: { schema: "gc" },
       auth: { persistSession: false, autoRefreshToken: false },
@@ -47,11 +53,13 @@ async function fetchArticles(): Promise<Row[]> {
       .select("slug, published_at, translations")
       .eq("website_id", WEBSITE_ID)
       .eq("status", "published")
-      .order("published_at", { ascending: false });
+      .order("published_at", { ascending: false })
+      .abortSignal(controller.signal);
 
+    clearTimeout(timeout);
     return (data ?? []) as Row[];
   } catch {
-    // Мапа з самих лише статичних сторінок краща за 500 на /sitemap.xml.
+    // Мапа з самих лише статичних сторінок краща за завислий/впалий білд.
     return [];
   }
 }
