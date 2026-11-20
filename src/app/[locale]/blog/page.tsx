@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { setRequestLocale } from "next-intl/server";
 import { BlogList } from "./BlogList";
 import type { Metadata } from "next";
 import { blogIndexMetadata } from "@/lib/seo/blog";
@@ -64,7 +65,7 @@ const listColumns = (locale: string) =>
 /** Таймаут власний: без нього збій Supabase не кидає помилку, а просто
  *  висить — build-воркер Next чекає 60 с × 3 спроби і валить весь білд. */
 async function fetchArticles(locale: string): Promise<Raw[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const websiteId = process.env.NEXT_PUBLIC_BLOG_WEBSITE_ID;
   if (!supabase || !websiteId) return [];
 
@@ -88,8 +89,16 @@ async function fetchArticles(locale: string): Promise<Raw[]> {
   }
 }
 
+// Публічна сторінка однакова для всіх: Next тримає готовий HTML годину (ISR), боти не запускають функцію щоразу.
+export const revalidate = 3600;
+// Порожній список: сторінки не збираються наперед, а кешуються при першому запиті
+export function generateStaticParams() {
+  return [];
+}
+
 export default async function BlogPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const raw = await fetchArticles(locale);
 
   // Повертаємо формі translations вигляд, якого чекає список: спершу ознака

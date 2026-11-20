@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { marked } from "marked";
@@ -76,7 +77,7 @@ function tokens(s: string): string[] {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   if (!supabase) return {};
   const { data } = await supabase
     .schema("gc")
@@ -90,9 +91,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return articleMetadata(data as unknown as SeoRow, locale);
 }
 
+// Публічна сторінка однакова для всіх: Next тримає готовий HTML годину (ISR), боти не запускають функцію щоразу.
+export const revalidate = 3600;
+// Порожній список: сторінки не збираються наперед, а кешуються при першому запиті
+export function generateStaticParams() {
+  return [];
+}
+
 export default async function ArticlePage({ params }: Props) {
   const { locale, slug } = await params;
-  const supabase = await createClient();
+  setRequestLocale(locale);
+  const supabase = createPublicClient();
   if (!supabase) notFound();
 
   // Сама стаття — з текстом; сусідні — окремим легким запитом.
