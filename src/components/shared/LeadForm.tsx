@@ -48,7 +48,10 @@ export function LeadForm({ defaultService, sourcePage = "contact" }: LeadFormPro
       utm_source: new URLSearchParams(window.location.search).get("utm_source"),
       utm_medium: new URLSearchParams(window.location.search).get("utm_medium"),
       utm_campaign: new URLSearchParams(window.location.search).get("utm_campaign"),
-      ref_code: new URLSearchParams(window.location.search).get("ref"),
+      // Код партнера: що людина вказала в полі, інакше з адреси (?ref=). Клієнта закріплює за партнером база.
+      ref_code:
+        String(form.get("partner_code") || "").trim().slice(0, 40) ||
+        new URLSearchParams(window.location.search).get("ref"),
       website: String(form.get("website") || ""),
       elapsed_ms: startedAt.current ? Date.now() - startedAt.current : 0,
     };
@@ -105,6 +108,16 @@ export function LeadForm({ defaultService, sourcePage = "contact" }: LeadFormPro
         <input
           name="telegram"
           placeholder={t("telegramPlaceholder")}
+          className="form-input"
+        />
+      </Field>
+
+      <Field label={t("partnerLabel")}>
+        <input
+          name="partner_code"
+          placeholder={t("partnerPlaceholder")}
+          autoComplete="off"
+          maxLength={40}
           className="form-input"
         />
       </Field>

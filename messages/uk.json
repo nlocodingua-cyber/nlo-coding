@@ -236,6 +236,8 @@
     "emailPlaceholder": "your@email.com",
     "telegramLabel": "Telegram (опц.)",
     "telegramPlaceholder": "@username",
+    "partnerLabel": "Код партнера (якщо вас привів партнер)",
+    "partnerPlaceholder": "наприклад MIU-MARKETING",
     "serviceLabel": "Тип послуги",
     "servicePlaceholder": "Обери напрямок",
     "serviceOptions": {

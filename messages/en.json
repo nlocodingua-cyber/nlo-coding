@@ -236,6 +236,8 @@
     "emailPlaceholder": "your@email.com",
     "telegramLabel": "Telegram (optional)",
     "telegramPlaceholder": "@username",
+    "partnerLabel": "Partner code (if a partner referred you)",
+    "partnerPlaceholder": "e.g. MIU-MARKETING",
     "serviceLabel": "Service type",
     "servicePlaceholder": "Pick a direction",
     "serviceOptions": {
