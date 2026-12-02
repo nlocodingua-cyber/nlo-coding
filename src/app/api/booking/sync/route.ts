@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
         "Зустріч скасовано — NLO Coding",
         `<p>Привіт${b.name ? `, ${escapeHtml(b.name)}` : ""}!</p>
          <p>На жаль, зустріч <b>${fmt(b.starts_at)}</b> (Лісабон) скасовано.</p>
-         <p>Щоб обрати інший час — заброньуй наново на сайті${OWNER_EMAIL ? ` або напиши на <a href="mailto:${OWNER_EMAIL}">${OWNER_EMAIL}</a>` : ""}.</p>`
+         <p>Щоб обрати інший час — забронюй наново на сайті${OWNER_EMAIL ? ` або напиши на <a href="mailto:${OWNER_EMAIL}">${OWNER_EMAIL}</a>` : ""}.</p>`
       );
       await tg(`❌ <b>Бронювання скасовано</b>\n${escapeHtml(b.name ?? "—")} (${escapeHtml(b.email ?? "—")})\n📆 ${fmt(b.starts_at)}`);
       continue;
