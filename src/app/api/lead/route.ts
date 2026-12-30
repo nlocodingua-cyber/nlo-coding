@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { escapeHtml } from "@/lib/telegram";
+import { formSpam, SPAM_PER_HOUR } from "@/lib/spam";
 
 // Таблиця leads живе у схемі nlocoding, а без явної схеми клієнт пише в
 // public.leads — якої не існує. Тому кожна заявка з форми закінчувалась
@@ -16,12 +17,6 @@ const supabase = createClient(
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN!;
 const OWNER_ID = process.env.TELEGRAM_OWNER_ID!;
 
-// Щойно форма запрацювала, першою в неї зайшла не людина, а сканер форм:
-// ім'я «Hdgdkyj», опис із 24 випадкових літер. Два сигнали, яких у людини
-// не буває: заповнене приховане поле «website» (боти заповнюють усе підряд)
-// і відправка швидше за три секунди після показу форми або взагалі без
-// мітки часу — бо бот бере імена полів з HTML, а не з JS форми.
-const MIN_FILL_MS = 3000;
 const MAX_LEN = { name: 200, email: 320, telegram: 100, description: 5000 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,14 +33,6 @@ async function sendTelegram(text: string) {
   } catch (e) {
     console.error("[lead] telegram", e instanceof Error ? e.message : e);
   }
-}
-
-function looksLikeBot(body: Record<string, unknown>): string | null {
-  if (typeof body.website === "string" && body.website.trim()) return "honeypot";
-  const elapsed = Number(body.elapsed_ms);
-  if (!Number.isFinite(elapsed)) return "no-timing";
-  if (elapsed < MIN_FILL_MS) return `too-fast:${Math.round(elapsed)}ms`;
-  return null;
 }
 
 export async function POST(req: NextRequest) {
@@ -82,12 +69,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid fields" }, { status: 400 });
   }
 
-  // Боту відповідаємо «успіх», щоб він не шукав обхід, але нічого не
-  // зберігаємо й не шлемо. Слід лишається в логах Vercel.
-  const bot = looksLikeBot(body);
-  if (bot) {
-    console.warn("[lead] відкинуто як бота:", bot, email);
-    return NextResponse.json({ success: true });
+  // Спаму відповідаємо «успіх», щоб бот не шукав обхід. Раніше таку заявку викидали, і помилку
+  // було б не видно нікому: тепер вона лежить у базі з причиною, лише не йде в Telegram.
+  const spam = formSpam({
+    name, email, text: description,
+    phone: /^[+\d\s()-]+$/.test(telegram) ? telegram : null,
+    trap: body.website, elapsedMs: body.elapsed_ms, robot: body.robot,
+  });
+  if (spam) {
+    const { count } = await supabase.from("leads")
+      .select("id", { count: "exact", head: true })
+      .not("spam_reason", "is", null)
+      .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
+    console.warn("[lead] спам:", spam);
+    if ((count ?? 0) >= SPAM_PER_HOUR) return NextResponse.json({ success: true });
   }
 
   const payload = {
@@ -102,6 +97,7 @@ export async function POST(req: NextRequest) {
     utm_medium: utm_medium || null,
     utm_campaign: utm_campaign || null,
     ref_code: ref_code || null,
+    spam_reason: spam,
   };
 
   const { error } = await supabase.from("leads").insert(payload);
@@ -109,6 +105,7 @@ export async function POST(req: NextRequest) {
     console.error("[lead]", error);
     return NextResponse.json({ error: "DB error" }, { status: 500 });
   }
+  if (spam) return NextResponse.json({ success: true });
 
   const tg = telegram ? ` · TG: @${escapeHtml(telegram.replace("@", ""))}` : "";
   const budget = budget_range ? ` · Бюджет: ${escapeHtml(budget_range)}` : "";
