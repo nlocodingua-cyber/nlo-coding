@@ -47,7 +47,7 @@ const WEBSITE_ID = process.env.NEXT_PUBLIC_BLOG_WEBSITE_ID!;
 
 /** Колонки, потрібні для метадати й structured data. */
 const SEO_COLUMNS =
-  "slug, title, meta_title, meta_description, keywords, hero_image_url, hero_image_alt, published_at, updated_at, word_count, translations";
+  "slug, title, meta_title, meta_description, keywords, hero_image_url, hero_image_alt, published_at, updated_at, word_count, translations, noindex";
 
 /**
  * Колонки для списку сусідніх статей.

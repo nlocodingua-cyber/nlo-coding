@@ -53,6 +53,7 @@ async function fetchArticles(): Promise<Row[]> {
       .select("slug, published_at, translations")
       .eq("website_id", WEBSITE_ID)
       .eq("status", "published")
+      .not("noindex", "is", true)
       .order("published_at", { ascending: false })
       .abortSignal(controller.signal);
 

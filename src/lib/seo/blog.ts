@@ -35,6 +35,8 @@ export type SeoRow = {
   updated_at?: string | null;
   word_count?: number | null;
   translations: Record<string, Tr> | null;
+  /** Після чистки лишилось мало тексту: людям сторінка відкрита, пошуковику не пропонуємо. */
+  noindex?: boolean | null;
 };
 
 const OG_LOCALE: Record<string, string> = { uk: "uk_UA", en: "en_US", ru: "ru_RU" };
@@ -115,6 +117,7 @@ export function articleMetadata(row: SeoRow, locale: string): Metadata {
     description,
     keywords: keywords.length ? keywords : undefined,
     alternates: { canonical: url, languages: languagesFor(row) },
+    ...(row.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: "article",
       title,
