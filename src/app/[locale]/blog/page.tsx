@@ -7,19 +7,19 @@ import { blogIndexMetadata } from "@/lib/seo/blog";
 /** Заголовок і опис списку — окремі для кожної мови, не переклад на льоту. */
 const COPY: Record<string, { title: string; description: string }> = {
   en: {
-    title: "Blog — Expert Articles & Guides",
+    title: "Blog — Articles & Guides",
     description:
-      "In-depth articles, practical guides and real-world insights from our experts.",
+      "Articles and practical guides.",
   },
   uk: {
-    title: "Блог — експертні статті та гайди",
+    title: "Блог — статті та гайди",
     description:
-      "Докладні розбори, практичні гайди та досвід із перших рук.",
+      "Статті та практичні гайди.",
   },
   ru: {
-    title: "Блог — экспертные статьи и гайды",
+    title: "Блог — статьи и гайды",
     description:
-      "Подробные разборы, практические гайды и опыт из первых рук.",
+      "Статьи и практические гайды.",
   },
 };
 

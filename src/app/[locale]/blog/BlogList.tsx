@@ -99,9 +99,9 @@ function getCategoryLabel(enKey: string, locale: "en" | "uk"): string {
 // ── i18n ──────────────────────────────────────────────────────────────────────
 const T = {
   en: {
-    badge: "Expert Blog",
+    badge: "Blog",
     heading: "Articles & Guides",
-    subtitle: "Practical knowledge from real practice. No fluff.",
+    subtitle: "Practical articles and guides. No fluff.",
     allFilter: "All",
     guide: "Guide",
     words: "words",
@@ -110,9 +110,9 @@ const T = {
     backSite: "← Back to site",
   },
   uk: {
-    badge: "Експертний блог",
+    badge: "Блог",
     heading: "Статті та гайди",
-    subtitle: "Практичні знання з реальної практики. Без води.",
+    subtitle: "Практичні статті та гайди. Без води.",
     allFilter: "Всі",
     guide: "Гайд",
     words: "слів",

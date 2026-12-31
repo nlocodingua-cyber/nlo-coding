@@ -211,15 +211,8 @@ export default async function ArticlePage({ params }: Props) {
     };
   }
 
-  // ── Автор (persona) ──
-  const { data: site } = await supabase
-    .schema("gc")
-    .from("websites")
-    .select("persona_name")
-    .eq("id", WEBSITE_ID)
-    .maybeSingle();
-  const persona = (site?.persona_name as string) || "Олексій Ніколайчук";
-  const byline = locale === "uk" ? `Експертний гайд від ${persona}` : `Expert guide by ${persona}`;
+  // Підпис — видавець, а не «експертний гайд від …»: статті пише ШІ.
+  const byline = "NLO Coding";
   const relatedHeading = locale === "uk" ? "Читайте також" : "Related articles";
 
   // Structured data: BlogPosting + хлібні крихти + FAQ, зібраний із H2-питань.
