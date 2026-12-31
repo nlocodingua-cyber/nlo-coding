@@ -23,8 +23,10 @@ const PAGES = [
   "/cookies",
 ];
 
-// ISR: авто-опубліковані статті потрапляють у мапу без передеплою.
-export const revalidate = 3600;
+// Мапа будується на кожен запит. З `revalidate` Next 16.4 на Vercel віддає
+// sitemap.ts статичним файлом, який не оновлюється до наступного деплою
+// (vercel/next.js#99055, виправлено в 16.5).
+export const dynamic = "force-dynamic";
 
 type Row = {
   slug: string;
@@ -76,14 +78,12 @@ const alternatesFor = (path: string, locales: readonly string[]) => ({
 });
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
   const entries: MetadataRoute.Sitemap = [];
 
   for (const path of PAGES) {
     for (const locale of LOCALES) {
       entries.push({
         url: `${BASE_URL}/${locale}${path}`,
-        lastModified: now,
         changeFrequency:
           path === "" ? "weekly" : path === "/blog" ? "daily" : "monthly",
         priority: path === "" ? 1 : path === "/blog" ? 0.8 : 0.5,
@@ -94,7 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const row of await fetchArticles()) {
     const path = `/blog/${row.slug}`;
-    const lastModified = row.published_at ? new Date(row.published_at) : now;
+    const lastModified = row.published_at ? new Date(row.published_at) : undefined;
     // uk-адресу подаємо лише коли переклад справді існує, інакше краулер
     // отримає англійський текст під українською адресою.
     const available = LOCALES.filter(
